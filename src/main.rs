@@ -12,6 +12,7 @@ mod io;
 mod metrics;
 mod monitor;
 mod net;
+mod passwords;
 mod settings;
 mod store;
 mod themes;
@@ -50,6 +51,7 @@ struct Args {
     dir: Option<PathBuf>,
     measure: Option<PathBuf>,
     after: Option<u32>,
+    notice: Option<Value>,
 }
 
 fn parse(it: impl Iterator<Item = String>) -> Args {
@@ -69,6 +71,8 @@ fn parse(it: impl Iterator<Item = String>) -> Args {
             a.measure = Some(p.into());
         } else if let Some(p) = s.strip_prefix("--nach=") {
             a.after = p.parse().ok();
+        } else if let Some(p) = s.strip_prefix("--import=") {
+            a.notice = passwords::result(p);
         } else if !s.starts_with("--") {
             let path = PathBuf::from(&s);
             if path.is_absolute() && path.is_file() {
@@ -178,6 +182,9 @@ fn main() {
         apps: RefCell::default(),
         app_wins: RefCell::default(),
         app_pending: RefCell::default(),
+        pw_pending: RefCell::default(),
+        notice: RefCell::new(args.notice),
+        leaving: Cell::new(false),
         app_later: RefCell::new(args.apps),
     });
     set_app(app.clone());

@@ -670,7 +670,7 @@ pub fn permission_name(k: COREWEBVIEW2_PERMISSION_KIND) -> Option<&'static str> 
 fn failed(kind: COREWEBVIEW2_PROCESS_FAILED_KIND, t: &Target) {
     let Some(a) = app() else { return };
     if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
-        crate::app::relaunch(&a);
+        crate::app::recover(&a);
     } else if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
         log(&a.io, "Ein Seitenprozess ist abgestürzt.");
         match t {

@@ -169,8 +169,9 @@ function settings(): HTMLElement {
   return wrap("Einstellungen", null,
     card("Beim Start", seg("Kryvox öffnet", s.startup, { session: "Letzte Sitzung fortsetzen", start: "Startseite öffnen" }, (v) => patch({ startup: v }))),
     card("Suche", line("Suchmaschine", select(s.searchEngine, ENGINES, (v) => { patch({ searchEngine: v }); cbox.hidden = v !== "custom"; })), cbox, line("Suchvorschläge aus dem Internet", sw(s.onlineSuggest, (v) => patch({ onlineSuggest: v })), "Sendet deine Eingabe beim Tippen an DuckDuckGo. In privaten Fenstern immer aus.")),
-    card("Passwörter und Passkeys", line("Passwörter speichern und ausfüllen", sw(s.savePasswords, (v) => patch({ savePasswords: v })), "WebView2 verschlüsselt sie mit deinem Windows-Konto. Kryvox selbst sieht sie nie."),
+    card("Passwörter und Passkeys", line("Passwörter speichern und ausfüllen", sw(s.savePasswords, (v) => patch({ savePasswords: v })), "WebView2 verschlüsselt sie mit deinem Windows-Konto. Kryvox selbst sieht sie nur, während du sie importierst."),
       line("Adressen und Formulardaten ausfüllen", sw(s.autofill, (v) => patch({ autofill: v }))),
+      row("Aus anderem Browser übernehmen", "CSV-Datei aus Chrome, Edge, Opera, Brave, Firefox oder einem Passwortmanager", btn("Passwörter importieren", passwordHelp)),
       row("Gespeicherte Passwörter", null, btn("Alle Passwörter löschen", async () => { if (await confirm("Alle gespeicherten Passwörter löschen?", "Kryvox füllt danach keine Anmeldungen mehr aus. Das lässt sich nicht rückgängig machen.", "Passwörter löschen", true)) send("clearData", { kinds: ["passwords"], hours: 0 }); }, "danger")),
       row("Passkeys", "Windows Hello, Handy und Sicherheitsschlüssel werden von Windows verwaltet.", btn("Auf webauthn.io testen", () => send("newTab", { url: "https://webauthn.io/", background: false })))),
     card("Leistung", line("Inaktive Tabs schlafen legen", sw(s.suspend, (v) => patch({ suspend: v })), "Tabs mit Ton bleiben wach."), line("Nach Minuten ohne Nutzung", mins), row("RAM-Ziel und Hot Tabs", null, btn("Control-Panel öffnen", () => act("controlPanel")))),
@@ -393,6 +394,45 @@ on("extConfirm", async (d) => {
   ]);
   send("extConfirm", { token: d.token, ok: ok === true });
   storeReady();
+});
+
+// ---- Passwörter importieren ----
+const EXPORT: Record<string, [string, string]> = {
+  chrome: ["Chrome", "Öffne chrome://password-manager/settings und wähle „Passwörter exportieren“."],
+  edge: ["Edge", "Öffne edge://settings/autofill/passwords. Wähle über die drei Punkte „Passwörter exportieren“."],
+  opera: ["Opera und Opera GX", "Öffne die Einstellungen und suche nach „Passwörter“. Wähle dort „Passwörter exportieren“."],
+  brave: ["Brave", "Öffne brave://password-manager/settings und wähle „Passwörter exportieren“."],
+  firefox: ["Firefox", "Öffne about:logins. Wähle über die drei Punkte „Passwörter exportieren“."],
+  other: ["Anderer Browser oder Passwortmanager", "Suche in den Einstellungen nach „Passwörter exportieren“ und speichere sie als CSV-Datei."],
+};
+async function passwordHelp(): Promise<void> {
+  const go = await modal<boolean>("Passwörter importieren", (done) => {
+    const hint = h("p", null, EXPORT.chrome![1]);
+    const names = Object.fromEntries(Object.entries(EXPORT).map(([k, v]) => [k, v[0]]));
+    return [line("Bisheriger Browser", select("chrome", names, (v) => { hint.textContent = EXPORT[v]![1]; })), hint,
+      h("p", { class: "muted" }, "Wähle danach hier die gespeicherte Datei. Passkeys lassen sich so nicht übertragen."),
+      h("div", { class: "row end" }, h("button", { type: "button", class: "btn", onclick: () => done(null) }, "Abbrechen"), h("button", { type: "button", class: "btn main", onclick: () => done(true), "data-first": true }, "CSV-Datei wählen"))];
+  });
+  if (go) send("pickPasswords");
+}
+on("passwordFile", async (d) => {
+  const n = d.count === 1 ? "1 Passwort" : `${d.count} Passwörter`;
+  const r = await modal<{ delete: boolean }>(`${n} importieren?`, (done) => {
+    // Übersprungene Zeilen gäbe es sonst nirgends mehr.
+    const del = h("input", { type: "checkbox", checked: !d.skipped });
+    return [h("p", null, `Gefunden in „${d.file}“.${d.skipped ? ` ${d.skipped === 1 ? "1 Zeile wird" : `${d.skipped} Zeilen werden`} übersprungen (doppelt, ohne Passwort oder ohne passende Website).` : ""}`),
+      h("p", null, "Kryvox startet dafür kurz neu. Deine Tabs kommen wieder, private Fenster werden geschlossen. Schon gespeicherte Anmeldungen bleiben unverändert."),
+      S.settings.savePasswords ? null : h("p", null, "Das Speichern und Ausfüllen von Passwörtern wird dabei eingeschaltet."),
+      h("div", { class: "checks" }, h("label", null, del, "CSV-Datei danach endgültig löschen (sie enthält alle Passwörter lesbar)")),
+      h("div", { class: "row end" }, h("button", { type: "button", class: "btn", onclick: () => done(null) }, "Abbrechen"), h("button", { type: "button", class: "btn main", onclick: () => done({ delete: del.checked }), "data-first": true }, "Importieren und neu starten"))];
+  });
+  if (r) send("importPasswords", r); else send("dropPasswords");
+});
+on("passwordsImported", (d) => {
+  const text = !d.ok ? "Es wurde nichts übernommen, und deine CSV-Datei ist noch da. Starte Kryvox neu und versuche es noch einmal."
+    : [d.added === 1 ? "1 Passwort ist jetzt in Kryvox gespeichert." : `${d.added} Passwörter sind jetzt in Kryvox gespeichert.`, d.existing ? `${d.existing} ${d.existing === 1 ? "war" : "waren"} schon vorhanden und ${d.existing === 1 ? "blieb" : "blieben"} unverändert.` : "",
+      d.file === 1 ? "Die CSV-Datei ist gelöscht." : d.file === 2 ? "Die CSV-Datei konnte nicht gelöscht werden. Lösche sie bitte selbst." : "Die CSV-Datei enthält alle Passwörter lesbar. Lösche sie, wenn du sie nicht mehr brauchst."].filter(Boolean).join(" ");
+  void modal(d.ok ? "Import abgeschlossen" : "Import nicht möglich", (done) => [h("p", null, text), h("div", { class: "row end" }, h("button", { type: "button", class: "btn main", onclick: () => done(null) }, "Schließen"))]);
 });
 
 // ---- Desktop-Apps ----

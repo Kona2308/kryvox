@@ -116,7 +116,7 @@ fn setup(a: &Rc<App>, win: &Rc<Win>, v: &web::View) -> windows::core::Result<()>
             crate::io::post_ui(move || {
                 let Some(a) = app() else { return };
                 if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
-                    crate::app::relaunch(&a);
+                    crate::app::recover(&a);
                 } else if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
                     && let Some(w) = a.win(id)
                 {

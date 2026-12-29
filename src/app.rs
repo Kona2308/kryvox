@@ -188,6 +188,11 @@ pub struct App {
     pub apps: RefCell<Vec<crate::apps::AppDef>>,
     pub app_wins: RefCell<Vec<Rc<crate::apps::AppWin>>>,
     pub app_pending: RefCell<Option<crate::apps::Pending>>,
+    pub pw_pending: RefCell<Option<crate::passwords::Pending>>,
+    /// Meldung, die das erste Fenster nach dem Start zeigt.
+    pub notice: RefCell<Option<Value>>,
+    /// Ansichten werden gerade absichtlich geschlossen, ein Neustart folgt.
+    pub leaving: Cell<bool>,
     /// Apps, die starten, sobald die Laufzeit bereit ist.
     pub app_later: RefCell<Vec<String>>,
 }
@@ -1010,17 +1015,25 @@ impl Win {
 }
 
 /// Startet das Programm neu, wenn der gemeinsame Browserprozess ausgefallen ist.
-pub fn relaunch(a: &Rc<App>) {
+/// Nach einem Ausfall des Browserprozesses. Beendet ihn Kryvox gerade selbst, passiert hier nichts.
+pub fn recover(a: &Rc<App>) {
+    if !a.leaving.get() {
+        relaunch(a, "Neustart nach Ausfall des Browserprozesses", None);
+    }
+}
+
+pub fn relaunch(a: &Rc<App>, why: &str, extra: Option<String>) {
     a.save_session();
     a.save_settings();
     a.io.flush(Duration::from_secs(3));
     if let Ok(exe) = std::env::current_exe() {
         let mut c = std::process::Command::new(exe);
-        c.args(std::env::args().skip(1).filter(|x| x != "--reset-theme" && !x.contains("://")));
+        c.args(std::env::args().skip(1).filter(|x| x != "--reset-theme" && !x.starts_with("--nach=") && !x.starts_with("--import=") && !x.contains("://")));
         c.arg(format!("--nach={}", std::process::id()));
+        c.args(extra);
         let _ = c.spawn();
     }
-    log(&a.io, format!("Neustart nach Ausfall des Browserprozesses ({})", now_ms()));
+    log(&a.io, format!("{why} ({})", now_ms()));
     a.io.flush(Duration::from_secs(1));
     std::process::exit(0);
 }

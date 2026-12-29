@@ -467,3 +467,5 @@ summary { margin-top: 6px; }
 :root[data-float="on"] .stick { display: none; }
 :root[data-float="on"] .p-design .wrap { max-width: 920px; }
 @media (prefers-reduced-motion: reduce) { :root[data-float="on"] :is(.tile, .ib, .btn) { scale: none !important; } }
+.dialog p + p, .dialog .line + p { margin-top: 10px; }
+.dialog .checks { margin-top: 12px; }

@@ -316,6 +316,9 @@ pub fn handle(a: &Rc<App>, w: &Rc<Win>, c: Cmd) {
             send_bookmarks(a);
             downloads::send(a);
             window::layout(w);
+            if let Some(n) = a.notice.borrow_mut().take() {
+                w.emit(&n);
+            }
         }
         Cmd::Painted => a.mark("oberflaeche_sichtbar"),
         Cmd::Layout { layout } => {
@@ -410,6 +413,9 @@ pub fn handle(a: &Rc<App>, w: &Rc<Win>, c: Cmd) {
             a.io.run(move |s| s.order_bookmarks(&ids));
             send_bookmarks(a);
         }
+        Cmd::PickPasswords => crate::passwords::pick(a, win),
+        Cmd::ImportPasswords { delete } => crate::passwords::import(a, win, delete),
+        Cmd::DropPasswords => *a.pw_pending.borrow_mut() = None,
         Cmd::PickBookmarks => {
             let Some(p) = dialogs::pick(w.hwnd, "Lesezeichen importieren", Pick::Open(&[("HTML-Lesezeichen", "*.html;*.htm")])) else {
                 return;

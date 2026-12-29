@@ -23,6 +23,7 @@ Entwickelt und getestet unter Windows 11 (64 Bit).
 - **Tabs** oben oder seitlich, mit Schlafmodus und RAM-Ziel.
 - **Erweiterungen** aus dem Chrome Web Store, zum Beispiel uBlock Origin Lite.
 - **Themes** zum Speichern, Exportieren und Importieren, eigenes CSS, eigene Bilder und Töne.
+- **Passwort-Import** aus Chrome, Edge, Opera, Brave, Firefox und Passwortmanagern per CSV-Datei.
 - Lesezeichen, Verlauf, Downloads, private Fenster, Control-Panel und frei belegbare Tastenkürzel.
 
 | Stile wählen | Als Desktop-App speichern |
@@ -55,7 +56,7 @@ Das Setup kennt `/silent`, `/nodesktop` und `/dir=<Ordner>`.
 
 ## Daten
 
-Daten liegen in `%LOCALAPPDATA%\Kryvox`. Passwörter und Passkeys verwalten WebView2 und Windows, Kryvox speichert sie nicht selbst.
+Daten liegen in `%LOCALAPPDATA%\Kryvox`. Passwörter und Passkeys verwalten WebView2 und Windows, Kryvox speichert sie nicht selbst. Beim Import legt Kryvox sie verschlüsselt im Passwortspeicher seines WebView2-Profils ab. Dafür gibt es keine offizielle Schnittstelle. Passt das Format einer künftigen WebView2-Version nicht, bricht der Import ab, ohne etwas zu ändern.
 
 Kryvox ist ein eigenständiges Projekt und steht in keiner Verbindung zu Apple, Microsoft, Opera oder Google.
 
