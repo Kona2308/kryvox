@@ -58,3 +58,7 @@ Das Setup kennt `/silent`, `/nodesktop` und `/dir=<Ordner>`.
 Daten liegen in `%LOCALAPPDATA%\Kryvox`. Passwörter und Passkeys verwalten WebView2 und Windows, Kryvox speichert sie nicht selbst.
 
 Kryvox ist ein eigenständiges Projekt und steht in keiner Verbindung zu Apple, Microsoft, Opera oder Google.
+
+## Lizenz
+
+[MIT](LICENSE)
