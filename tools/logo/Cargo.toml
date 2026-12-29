@@ -1,0 +1,8 @@
+[package]
+name = "logo"
+version = "1.0.0"
+edition = "2024"
+
+[dependencies]
+resvg = { version = "0.51", default-features = false }
+ico = "0.6"
